@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Clima por Cidades</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 2rem;
+      max-width: 1200px;
+      margin: auto;
+      background: #92bde9;
+      color: #1a3d7c;
+    }
+    input, button {
+      font-size: 1rem;
+      padding: 0.5rem;
+      margin-top: 1rem;
+      border: 1px solid #bbb;
+      border-radius: 5px;
+    }
+    button {
+      background-color: #3a7bd5;
+      color: white;
+      cursor: pointer;
+      transition: background-color 0.3s ease;
+    }
+    button:hover {
+      background-color: #2a5cad;
+    }
+    #weatherContainer {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-top: 2rem;
+    }
+    .weatherBox {
+      background: white;
+      padding: 1rem;
+      border-radius: 8px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+      flex: 1 1 300px;
+      min-width: 300px;
+    }
+    .forecastContainer {
+      display: flex;
+      gap: 1rem;
+      justify-content: flex-start;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      padding-bottom: 0.5rem;
+      margin-top: 0.5rem;
+    }
+    .forecastDay {
+      flex: 0 0 120px;
+      background: #f7faff;
+      border: 1px solid #d1e3ff;
+      border-radius: 8px;
+      padding: 0.75rem;
+      box-shadow: 0 1px 4px rgba(0, 74, 153, 0.1);
+      text-align: center;
+      font-size: 0.9rem;
+      white-space: normal;
+      color: #1a3d7c;
+    }
+    @media (max-width: 600px) {
+      .weatherBox {
+        flex: 1 1 100%;
+        min-width: auto;
+      }
+      .forecastContainer {
+        gap: 0.5rem;
+      }
+      .forecastDay {
+        flex: 0 0 100px;
+        padding: 0.5rem;
+        font-size: 0.85rem;
+      }
+    }
+    #error {
+      color: red;
+      margin-top: 1rem;
+    }
+  </style>
+</head>
+<body>
+  <h1>Previsão do Tempo por Cidade</h1>
+  <form id="weatherForm">
+    <label for="city">Digite uma ou mais cidades (separadas por vírgula):</label><br/>
+    <input type="text" id="city" required placeholder="Ex: São Paulo, Rio de Janeiro" /><br/>
+    <button type="submit">Buscar</button>
+  </form>
+
+  <div id="error"></div>
+  <div id="weatherContainer"></div>
+
+  <script>
+    const form = document.getElementById('weatherForm');
+    const inputCity = document.getElementById('city');
+    const weatherContainer = document.getElementById('weatherContainer');
+    const errorDiv = document.getElementById('error');
+
+    const CACHE_DURATION = 60 * 60 * 1000; // 1 hora em ms
+
+    form.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const cities = inputCity.value.split(',').map(c => c.trim()).filter(Boolean);
+      if (cities.length === 0) {
+        showError('Digite ao menos uma cidade válida.');
+        return;
+      }
+      clearMessages();
+      for (const city of cities) {
+        try {
+          const coords = await getCoordinates(city);
+          const weather = await getCachedWeather(city, coords.lat, coords.lon);
+          displayWeather(city, weather);
+        } catch (err) {
+          showError(`Erro em "${city}": ` + err.message);
+        }
+      }
+    });
+
+    async function getCoordinates(city) {
+      const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=pt`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('Erro ao buscar localização.');
+      const data = await res.json();
+      if (!data.results || data.results.length === 0) throw new Error('Cidade não encontrada.');
+      return {
+        lat: data.results[0].latitude,
+        lon: data.results[0].longitude
+      };
+    }
+
+    async function getCachedWeather(city, lat, lon) {
+      const cacheKey = `weather_${city.toLowerCase()}`;
+      const cached = localStorage.getItem(cacheKey);
+      if (cached) {
+        const { timestamp, data } = JSON.parse(cached);
+        if (Date.now() - timestamp < CACHE_DURATION) return data;
+      }
+      const fresh = await fetchWeather(lat, lon);
+      localStorage.setItem(cacheKey, JSON.stringify({ timestamp: Date.now(), data: fresh }));
+      return fresh;
+    }
+
+    async function fetchWeather(lat, lon) {
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,windspeed_10m_max&timezone=auto`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('Erro ao buscar clima.');
+      const data = await res.json();
+      return {
+        days: data.daily.time.map((date, index) => ({
+          date,
+          tempMax: data.daily.temperature_2m_max[index],
+          tempMin: data.daily.temperature_2m_min[index],
+          wind: data.daily.windspeed_10m_max[index],
+          precipitation: data.daily.precipitation_sum[index]
+        }))
+      };
+    }
+
+    function displayWeather(city, weather) {
+      const box = document.createElement('div');
+      box.className = 'weatherBox';
+      box.innerHTML = `<h2>${city}</h2>` +
+        '<div class="forecastContainer">' +
+        weather.days.slice(0, 7).map(day => `
+          <div class="forecastDay">
+            <strong>${formatDate(day.date)}</strong><br/>
+            🌡️ ${day.tempMin}°C - ${day.tempMax}°C<br/>
+            💧 Precipitação: ${day.precipitation} mm<br/>
+            💨 Vento: ${day.wind} km/h
+          </div>
+        `).join('') +
+        '</div>';
+      weatherContainer.appendChild(box);
+    }
+
+    function formatDate(isoDate) {
+      const options = { weekday: 'short', day: 'numeric', month: 'short' };
+      return new Date(isoDate).toLocaleDateString('pt-BR', options);
+    }
+
+    function showError(msg) {
+      errorDiv.textContent = msg;
+    }
+
+    function clearMessages() {
+      weatherContainer.innerHTML = '';
+      errorDiv.textContent = '';
+    }
+  </script>
+</body>
+</html>

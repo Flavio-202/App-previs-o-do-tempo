@@ -1,0 +1,91 @@
+# 🌤️ App de Clima por Cidade
+
+## 📌 Visão Geral do Projeto
+
+Este é um aplicativo web simples que permite ao usuário buscar as **condições climáticas atuais e da semana** de qualquer cidade digitada. Ele utiliza a [Open-Meteo API](https://open-meteo.com/) para obter dados como:
+
+- Temperatura mínima e máxima
+- Velocidade do vento
+- Precipitação acumulada
+
+O aplicativo aceita **múltiplas cidades** separadas por vírgulas e mostra os resultados **lado a lado**, com visual moderno e layout responsivo.
+
+---
+
+## 🛠️ Instruções de Instalação
+
+Este projeto é totalmente front-end, sem dependências externas nem backend.
+
+### 📦 Requisitos
+
+- Navegador moderno (Chrome, Firefox, Edge, Safari)
+- Conexão com a internet
+
+### 📥 Como rodar
+
+1. Clone este repositório ou baixe o arquivo `.zip`.
+2. Extraia o conteúdo (se necessário).
+3. **Abra o arquivo `index.html` com um navegador**, ou use o método recomendado abaixo.
+
+> ✅ **Recomendado:** use a extensão **Live Server** do VS Code para rodar o app localmente com suporte completo a JavaScript e chamadas de API.  
+> ⚠️ Abrir o arquivo diretamente no navegador pode causar restrições de segurança (por exemplo, bloqueio de requisições via `fetch`).
+
+---
+
+## 🚀 Guia de Uso
+
+1. Ao abrir o app no navegador, você verá um campo para digitar cidades.
+2. Digite uma ou mais cidades separadas por vírgula (ex: `São Paulo, Rio de Janeiro`) e clique em **"Buscar"**.
+3. O app exibirá a previsão dos próximos 7 dias para cada cidade em cartões individuais.
+
+---
+
+## 🖼️ Exemplo de Resultado
+
+**Entrada:**
+São Paulo, Rio de Janeiro
+
+yaml
+Copiar código
+
+**Saída (resumida):**
+
+📍 **São Paulo**
+
+| Data       | Temp       | Vento     | Chuva     |
+|------------|------------|-----------|-----------|
+| Dom, 24/08 | 14°C-27°C  | 14 km/h   | 0 mm      |
+| Seg, 25/08 | 15°C-22°C  | 16 km/h   | 12 mm     |
+| ...        | ...        | ...       | ...       |
+
+📍 **Rio de Janeiro**
+
+| Data       | Temp       | Vento     | Chuva     |
+|------------|------------|-----------|-----------|
+| Dom, 24/08 | 22°C-31°C  | 12 km/h   | 1 mm      |
+| Seg, 25/08 | 23°C-33°C  | 15 km/h   | 0 mm      |
+| ...        | ...        | ...       | ...       |
+
+---
+
+## 🔧 Funcionalidades Avançadas
+
+- ✅ Suporte para busca de **múltiplas cidades simultaneamente**
+- ✅ **Cache local** dos dados por 1 hora (melhora a performance e reduz uso da API)
+- ✅ Layout responsivo e interface moderna
+- ✅ Tratamento de erros com mensagens claras para o usuário
+
+---
+
+## 🔐 Considerações de Segurança e Ética
+
+- 🔒 O app utiliza apenas a **API pública Open-Meteo**, que **não exige chave de API** e **não coleta dados pessoais**.
+- ✅ O código foi revisado para garantir que não exponha informações sensíveis.
+- ✅ Uso responsável de código gerado com auxílio de IA, sempre com revisão manual para garantir segurança e conformidade.
+
+---
+
+## 📄 Licença
+
+Este projeto está disponível sob a licença **MIT**. Sinta-se à vontade para usar, modificar e compartilhar,
+
